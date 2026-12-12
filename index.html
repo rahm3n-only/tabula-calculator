@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabula Calculator — Joel Igdao Jr.</title>
+<meta name="description" content="Tabula, a neoclassical calculator with its own expression engine, memory keys, Roman-numeral readout and a saved history tape. Built with HTML, CSS and JavaScript by Joel Igdao Jr.">
+<script>
+/* apply the theme before the page draws, so it never flashes the wrong colours */
+(function(){let t=null;try{t=localStorage.getItem('theme')}catch(e){}
+document.documentElement.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* light colours by default, dark colours when data-theme="dark" (works in older browsers too) */
+:root{color-scheme:light;--jas:#4d6d93;--jas2:#3d5a7c;--rel:#f8f6f0;--gold:#9a7a2c}
+:root[data-theme=dark]{color-scheme:dark;--jas:#22324a;--jas2:#18253a;--rel:#e9e4d8;--gold:#d1ad5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--jas),var(--jas2)) fixed;color:var(--rel);font:17px/1.6 "EB Garamond",Garamond,Georgia,serif;overflow-x:clip;transition:background .4s,color .4s}
+h1,h2,h3{font-family:Cinzel,"Trajan Pro",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #e2c77e;outline-offset:3px}
+.wrap{max-width:1240px;width:100%;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+nav.top{display:flex;align-items:center;gap:16px;padding:12px clamp(16px,4vw,40px);border-bottom:1px solid rgb(255 255 255/.15)}
+nav.top .back{font:600 13px Cinzel,serif;text-decoration:none;margin-right:auto;padding:10px 0;display:inline-flex;gap:8px;align-items:center}
+nav.top .back:hover{text-decoration:underline;text-underline-offset:4px}
+.theme{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgb(255 255 255/.4);border-radius:50%;background:none;color:inherit;padding:0;transition:background .3s}
+.theme:hover{background:rgb(255 255 255/.12)}
+.theme.spin{animation:spin .5s cubic-bezier(.7,0,.2,1)}
+@keyframes spin{from{transform:rotate(-180deg) scale(.6)}to{transform:none}}
+.theme svg{width:20px;height:20px}
+.theme .moon,:root[data-theme=dark] .theme .sun{display:none}
+:root[data-theme=dark] .theme .moon{display:block}
+main{flex:1;padding:clamp(36px,6vw,72px) 0}
+.intro{display:grid;gap:10px;margin-bottom:clamp(28px,5vw,48px);animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+.intro .no{font:italic 18px "EB Garamond",serif;color:#e2c77e}
+.intro h1{font-size:clamp(40px,7vw,76px);font-weight:700;letter-spacing:.04em}
+.intro p{margin:0;max-width:40em;opacity:.85;font-size:clamp(18px,2vw,21px)}
+.calc{animation:rise .9s .15s cubic-bezier(.2,.7,.2,1) both}
+.about{animation:rise .9s .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+code{font-size:.9em}
+footer{padding:24px 16px;text-align:center;font:600 13px Cinzel,serif;letter-spacing:.06em;opacity:.7}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% calc(100% + 60px);background:#1f2530;color:#f3f0e8;padding:10px 18px;font:600 13px Cinzel,serif;z-index:70;transition:translate .4s cubic-bezier(.2,.8,.2,1)}
+.toast.on{translate:-50% 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.studio{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+@media(max-width:900px){.studio{grid-template-columns:minmax(0,1fr)}.calc{justify-self:center}}
+.calc{width:100%;max-width:440px;background:linear-gradient(135deg,#f6f3ec 0%,#e6e0d3 45%,#f8f5ef 60%,#ddd6c6 100%);color:#26354a;padding:22px 18px 18px;position:relative;box-shadow:0 40px 70px -30px rgb(0 0 0/.75),inset 0 0 0 1px rgb(255 255 255/.7);clip-path:polygon(0 34px,50% 0,100% 34px,100% 100%,0 100%);padding-top:46px}
+.calc::before{content:"TABULA";position:absolute;top:18px;left:0;right:0;text-align:center;font:700 11px Cinzel,serif;letter-spacing:.4em;color:#8a6c22}
+.screen{background:linear-gradient(180deg,#3d5a7c,#2c4462);color:#f8f6f0;padding:14px 16px 12px;box-shadow:inset 0 3px 10px rgb(0 0 0/.45),0 1px 0 rgb(255 255 255/.8);display:grid;gap:2px;min-height:150px;position:relative}
+.screen .ex{font:400 17px "EB Garamond",serif;opacity:.75;text-align:right;min-height:26px;overflow-wrap:anywhere}
+.screen .res{font:600 clamp(30px,8vw,44px)/1.1 Cinzel,serif;text-align:right;overflow-wrap:anywhere}
+.screen .res.carve{animation:carve .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes carve{from{clip-path:inset(0 0 0 100%);letter-spacing:.2em}to{clip-path:inset(0);letter-spacing:0}}
+.screen .res.err{font-size:22px;color:#ffc9b8;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.screen .rom{font:600 14px Cinzel,serif;color:#e2c77e;text-align:right;letter-spacing:.08em;min-height:20px;overflow-wrap:anywhere}
+.screen .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 11px Cinzel,serif;color:#cfdbe9}
+.screen .bar button{background:none;border:1px solid rgb(255 255 255/.35);color:inherit;min-height:30px;padding:0 10px;font:inherit}
+.screen .mflag{opacity:0;transition:opacity .3s;color:#e2c77e}.screen .mflag.on{opacity:1}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.k{min-height:52px;border:0;background:linear-gradient(180deg,#fdfcf9,#e9e3d6);color:#26354a;font:600 19px Cinzel,serif;box-shadow:0 3px 0 #bfb59f,0 5px 10px -4px rgb(0 0 0/.35);position:relative;overflow:hidden;transition:transform .08s,box-shadow .08s}
+.k::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.85) 50%,transparent 70%);transform:translateX(-120%)}
+.k:hover::after{transform:translateX(120%);transition:transform .6s}
+.k:active,.k.hit{transform:translateY(3px);box-shadow:0 0 0 #bfb59f,0 2px 4px -2px rgb(0 0 0/.35)}
+.k.op{background:linear-gradient(180deg,#5b7da6,#45658c);color:#f8f6f0;box-shadow:0 3px 0 #2f4866,0 5px 10px -4px rgb(0 0 0/.4)}
+.k.fn{font-size:15px;color:#4d6d93}
+.k.mem{font-size:13px;background:linear-gradient(180deg,#efe9dc,#ddd4c2);color:#6b5d3f;min-height:40px}
+.k.ac{background:linear-gradient(180deg,#c86b5a,#a8503f);color:#fff;box-shadow:0 3px 0 #7d3a2e,0 5px 10px -4px rgb(0 0 0/.4)}
+.k.eq{background:linear-gradient(180deg,#c9a24c,#9a7a2c);color:#fff;box-shadow:0 3px 0 #6f5718,0 5px 10px -4px rgb(0 0 0/.4)}
+.k.zero{grid-column:span 2}
+.k.op:active,.k.op.hit,.k.ac:active,.k.ac.hit,.k.eq:active,.k.eq.hit{box-shadow:none}
+.about h3{font-size:clamp(26px,3.5vw,36px)}
+.about .tag{font:italic 19px "EB Garamond",serif;color:#cfdbe9;margin:6px 0 18px}
+.about ul{padding-left:1.2em;margin:0 0 20px}
+.about li{margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:26px}
+.chips span{font-size:14px;padding:2px 12px;border:1px solid rgb(255 255 255/.35);border-radius:20px}
+.tape{border:1px solid rgb(255 255 255/.25);background:rgb(255 255 255/.05)}
+.tape header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgb(255 255 255/.2);font:600 13px Cinzel,serif;color:#e2c77e}
+.tape header button{background:none;border:1px solid rgb(255 255 255/.35);color:var(--rel);min-height:34px;padding:0 12px;font:600 12px Cinzel,serif}
+.tape ol{list-style:none;margin:0;padding:0;max-height:250px;overflow-y:auto}
+.tape li button{width:100%;display:grid;gap:2px;text-align:right;padding:10px 14px;background:none;border:0;border-bottom:1px solid rgb(255 255 255/.1);color:inherit;animation:unroll .45s cubic-bezier(.2,.7,.2,1)}
+.tape li button:hover{background:rgb(255 255 255/.08)}
+.tape li small{opacity:.7;font-size:15px;overflow-wrap:anywhere}
+.tape li b{font:600 19px Cinzel,serif;overflow-wrap:anywhere}
+.tape .empty{padding:16px 14px;font-style:italic;opacity:.7}
+@keyframes unroll{from{opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+.hint{font-size:15px;opacity:.75;margin-top:12px}
+kbd{font:600 12px Cinzel,serif;border:1px solid rgb(255 255 255/.4);padding:1px 6px}
+</style>
+</head>
+<body>
+<nav class="top">
+  <!-- change this link to your CV's address -->
+  <a class="back" href="https://rahm3n-only.github.io/joel-igdao/">← Joel Igdao Jr. · CV</a>
+  <button class="theme" id="themeBtn" type="button" aria-label="Switch to dark theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+  </button>
+</nav>
+
+<main>
+  <div class="wrap">
+    <header class="intro">
+      <span class="no">A project by Joel Igdao Jr.</span>
+      <h1>Tabula</h1>
+      <p>A calculator carved in marble, with its own expression engine. Try it: click the keys or type on your keyboard.</p>
+    </header>
+    <div class="studio">
+      <div class="calc" id="calc" role="application" aria-label="Tabula calculator">
+        <div class="screen">
+          <div class="bar"><span class="mflag" id="mflag">M · <span id="mval">0</span></span><button id="copy" type="button">Copy</button></div>
+          <div class="ex" id="ex" aria-live="polite"></div>
+          <div class="res" id="res" aria-live="polite">0</div>
+          <div class="rom" id="rom" title="Roman numeral readout"></div>
+        </div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <div class="about">
+        <h3>How it works</h3>
+        <p class="tag">A fully functional calculator with a neoclassical soul</p>
+        <ul>
+          <li>Its own expression engine — no <code>eval()</code>. It follows the correct order of operations with brackets, powers, roots and percent.</li>
+          <li>Live preview of the answer while you type, and auto-closed brackets when you press equals.</li>
+          <li>A Roman-numeral readout under every whole-number result, from I to MMMCMXCIX.</li>
+          <li>Memory keys (MC, MR, M+, M−), a sign toggle and backspace.</li>
+          <li>A history tape that is saved in your browser — tap any entry to reuse its result.</li>
+          <li>Full keyboard support and clear error messages, such as dividing by zero.</li>
+        </ul>
+        <div class="chips"><span>HTML5</span><span>CSS Grid</span><span>CSS animations</span><span>JavaScript</span><span>Recursive-descent parser</span><span>localStorage</span></div>
+        <div class="tape">
+          <header><span>History tape</span><button id="clearHist" type="button">Clear</button></header>
+          <ol id="hist"></ol>
+        </div>
+        <p class="hint">Keyboard: <kbd>0–9</kbd> <kbd>+ − * /</kbd> <kbd>^</kbd> <kbd>( )</kbd> <kbd>%</kbd> <kbd>s</kbd> for √ · <kbd>Enter</kbd> equals · <kbd>Backspace</kbd> · <kbd>Esc</kbd> clears</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Tabula · Built by Joel Igdao Jr. · MMXXVI</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
